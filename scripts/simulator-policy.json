@@ -24,8 +24,41 @@
     "mock-ui": {
       "tier": "stock",
       "categories": [],
-      "reason": "example UI smoke has no verified slim profile yet; use stock"
+      "reason": "XCTest mock suite remains stock; use mock-visual for isolated screenshots"
+    },
+    "mock-visual": {
+      "tier": "minimal",
+      "categories": [
+        "widgets",
+        "icloud",
+        "store",
+        "siri",
+        "search",
+        "other",
+        "connectivity",
+        "messaging",
+        "telemetry",
+        "pim"
+      ],
+      "reason": "Debug example feedback preview only; no live client or App Attest"
     }
   },
-  "profiles": {}
+  "profiles": {
+    "minimal": "simulator-mock-visual.json"
+  },
+  "launch_guard": {
+    "reason": "Only a verified Debug example feedback preview uses slim; real integrations and the XCTest mock suite use stock.",
+    "fixture_feature": "mock-visual",
+    "allowed_fixture_features": [
+      "mock-visual"
+    ],
+    "fixture_environment": {
+      "SIMSLIM_BUILDTHISPLEASE_MOCK_PREVIEW": "1"
+    },
+    "fixture_run_id_environment": "SIMSLIM_BUILDTHISPLEASE_MOCK_RUN_ID",
+    "fixture_bundle_id": "com.buildthisplease.example",
+    "fixture_markers": [
+      "--feedback-preview"
+    ]
+  }
 }

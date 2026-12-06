@@ -91,6 +91,8 @@ When you work on a ticket and Rodrigo asks for a PR or a merge into main (or som
 
 ## Shared iOS simulator pool
 
+For visual feedback-list review only, use the [isolated slim mock preview](docs/simulators.md#slim-screenshot-of-the-mock-example). Keep full XCTest on stock and production App Attest verification on a signed physical device.
+
 Any local command that boots an iOS simulator must go through `python3 scripts/simulator.py`. The launcher is active by default; do not boot by hand, use `booted`, or fall back if the manager is unavailable. Pass the exact leased `{udid}` to child tools and use `-parallel-testing-enabled NO` with local XCTest. Use separate DerivedData, result and capture paths for simultaneous jobs. Build-only and other boot-free commands stay outside the pool.
 
 Use a stable task ID with `--task` or `KEINOIS_IOS_TASK_ID`. Reuse it for all invocations of that task; never share it across tasks. The command shuts down its device without a full erase. On a shared-idle host, a finished run is automatically eligible for reuse; keep the same task ID to resume when its app state is still present, or take a short hold for debugging. On a legacy host, release requires exact target confirmation. Use the host manager's `status` for capacity and usage. Never erase a personal device or apply an all-device operation. See the [shared controller documentation](https://github.com/keinois/keinois-brain/tree/main/tools/ios-simulator-pool) for provisioning, recovery and release.

@@ -1,0 +1,16 @@
+{
+  "name": "build-this-please-minimal-mock-visual",
+  "description": "Debug example mock feedback previews only; not App Attest or live tests.",
+  "except": [
+    "widgets",
+    "icloud",
+    "store",
+    "siri",
+    "search",
+    "other",
+    "connectivity",
+    "messaging",
+    "telemetry",
+    "pim"
+  ]
+}

@@ -38,10 +38,21 @@ def fixture_app_valid(app, guard):
         executable = info['CFBundleExecutable']
         if Path(executable).name != executable:
             return False
-        data = (app/executable).read_bytes()
-        return (info.get('CFBundleIdentifier') == guard['fixture_bundle_id']
-                and 'iPhoneSimulator' in info.get('CFBundleSupportedPlatforms', [])
-                and all(marker.encode() in data for marker in guard['fixture_markers']))
+        main = app / executable
+        debug = app / f'{executable}.debug.dylib'
+        if (info.get('CFBundleIdentifier') != guard['fixture_bundle_id']
+                or 'iPhoneSimulator' not in info.get('CFBundleSupportedPlatforms', [])
+                or not main.is_file() or main.is_symlink()):
+            return False
+        # Xcode can place Debug code in a sidecar dylib behind a launcher stub.
+        markers = {marker.encode() for marker in guard['fixture_markers']}
+        for binary in (main, debug):
+            if binary.is_file() and not binary.is_symlink():
+                data = binary.read_bytes()
+                markers = {marker for marker in markers if marker not in data}
+                if not markers:
+                    return True
+        return False
     except (OSError, ValueError, TypeError, KeyError, plistlib.InvalidFileException):
         return False
 
@@ -64,6 +75,8 @@ def choose_mode(requested, features, binary, config, fixture_app=None):
             return 'stock', name + ': ' + mapping[name].get('reason', 'stock required')
     # Explicit minimal never overrides a richer declared dependency.
     mode = 'app' if requested in ('app', 'slim') or any(mapping[f]['tier'] == 'app' for f in features) else 'minimal'
+    if mode not in config['profiles']:
+        return 'stock', f'no verified {mode} profile for this task'
     if not pinned_binary_valid(binary, config):
         return 'stock', 'pinned SimSlim unavailable or checksum mismatch'
     profile = json.loads((ROOT / 'scripts' / config['profiles'][mode]).read_text())
@@ -320,6 +333,11 @@ def main():
         p.error('--wait must be a finite, nonnegative number of seconds')
     if not a.task_id:
         p.error('--task or KEINOIS_IOS_TASK_ID is required for simulator work')
+    # The audited mock preview is the only command eligible for the slim tier.
+    if mode != 'stock':
+        preview = ROOT / 'scripts/visual_smoke.py'
+        if (len(command) < 4 or command[0:4] != [sys.executable, '-B', str(preview), '--capture-child']):
+            raise RuntimeError('Use scripts/visual_smoke.py for the isolated slim example preview')
     print(f'Simulator mode: {mode}: {reason}', file=sys.stderr, flush=True)
     return run_in_pool(a, config, mode, reason, binary, profile_path, constrain_xcodebuild(command))
 
