@@ -206,16 +206,26 @@ def run_with_lease(a, config, mode, reason, binary, profile_path, command, cance
                 declared = {f.strip() for f in a.features.split(',') if f.strip()}
                 child_environment(config, a.fixture_app, declared, run.udid, run.name,
                                   active_mode, lease, env, pass_fds)
-                run.observe_mode(active_mode)
+                if getattr(pool, 'shared_idle', False) is True:
+                    # Don't persist free-form feature labels; they may come from users.
+                    usage_reason = ('unmapped feature requested; stock required'
+                                    if actual_reason.startswith('unmapped feature(s):') else actual_reason)
+                    run.observe_mode(active_mode, reason=usage_reason)
+                else:
+                    run.observe_mode(active_mode)
                 summary = 'Stock' if active_mode == 'stock' else f'Slim verified ({active_mode})'
                 print(f'Simulator mode actual: {summary}: {actual_reason}', file=sys.stderr, flush=True)
                 # The shared lock and the compatibility lock both outlive the wrapper
                 # if the child is still holding its inherited file descriptors.
                 run.pass_fds.append(lock.fileno())
 
+            # Older controllers and the unchanged M1 retain the original defaults.
+            host_policy = {}
+            if getattr(pool, 'shared_idle', False) is True:
+                host_policy = dict(app=config['app'], use_host_defaults=a.eligible_specs is not None)
             return pool.run(a.task_id, command, runtime=a.runtime,
                             device_type=a.device_type, wait=a.wait, cancelled=cancelled, prepare=prepare,
-                            eligible_specs=a.eligible_specs)
+                            eligible_specs=a.eligible_specs, **host_policy)
 
 
 def constrain_xcodebuild(command):
