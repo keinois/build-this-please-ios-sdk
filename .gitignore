@@ -9,3 +9,6 @@ xcuserdata/
 *.xcscmblueprint
 *.local.xcconfig
 Secrets.xcconfig
+
+# Local, disposable visual review output (not app assets)
+/.visual-review/
